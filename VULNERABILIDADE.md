@@ -1,10 +1,9 @@
-# VULNERAVEL — 11-rotas-sem-limite
+# CORRIGIDO — 11-rotas-sem-limite
 
-Esta branch contem a vulnerabilidade de proposito.
+Esta branch aplica a correcao.
 
-Problema, exploracao (curl/Burp) e correcao: docs/11-rotas-sem-limite.md
+Detalhes: docs/11-rotas-sem-limite.md
 
-Comparar com a correcao:
+O que mudou da versao vulneravel:
 
-    git checkout 11-rotas-sem-limite-correcao
     git diff 11-rotas-sem-limite 11-rotas-sem-limite-correcao
