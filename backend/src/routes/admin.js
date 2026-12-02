@@ -1,13 +1,10 @@
 import { Router } from 'express';
 import { db } from '../db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireAdmin } from '../middleware/auth.js';
 
 export const adminRouter = Router();
-
-// ⚠️ VULNERABILIDADE: o backend só exige estar LOGADO (requireAuth), NÃO exige ser admin.
-// A tela de admin é escondida no front por um "if", mas qualquer usuário autenticado
-// chama /api/admin/* direto (curl/Burp) e recebe 200 com os dados de todos.
-adminRouter.use(requireAuth);
+// Toda rota /api/admin exige usuário autenticado E com role admin (no banco).
+adminRouter.use(requireAuth, requireAdmin);
 
 adminRouter.get('/usuarios', (req, res) => {
   res.json(db.prepare('SELECT id, nome, email, role, plano FROM users ORDER BY id').all());
