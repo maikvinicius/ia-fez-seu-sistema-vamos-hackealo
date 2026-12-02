@@ -1,10 +1,9 @@
-# VULNERAVEL — 4-login-sem-jwt
+# CORRIGIDO — 4-login-sem-jwt
 
-Esta branch contem a vulnerabilidade de proposito.
+Esta branch aplica a correcao.
 
-Problema, exploracao (curl/Burp) e correcao: docs/4-login-sem-jwt.md
+Detalhes: docs/4-login-sem-jwt.md
 
-Comparar com a correcao:
+O que mudou da versao vulneravel:
 
-    git checkout 4-login-sem-jwt-correcao
     git diff 4-login-sem-jwt 4-login-sem-jwt-correcao

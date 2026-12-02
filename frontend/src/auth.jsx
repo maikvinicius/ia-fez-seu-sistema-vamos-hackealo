@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, usuarioSalvo, salvarUsuario, limparUsuario } from './api.js';
+import { api, aoAtualizarSessao, definirAccessToken, renovarSessao } from './api.js';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -9,20 +9,20 @@ export function AuthProvider({ children }) {
   const [carregando, setCarregando] = useState(true);
 
   useEffect(() => {
-    // ⚠️ Recupera a sessão lendo o usuário cru do localStorage (dá para editar à mão).
-    const u = usuarioSalvo();
-    if (u) setSessao({ user: u, supabaseToken: u.supabaseToken || null });
-    setCarregando(false);
+    aoAtualizarSessao((s) => setSessao({ user: s.user, supabaseToken: s.supabaseToken }));
+    // Ao abrir o app, tenta recuperar a sessão pelo cookie httpOnly de refresh
+    renovarSessao().finally(() => setCarregando(false));
   }, []);
 
   async function login(email, senha) {
-    const r = await api('/api/auth/login', { method: 'POST', body: { email, senha } });
-    salvarUsuario({ ...r.user, supabaseToken: r.supabaseToken });
-    setSessao({ user: r.user, supabaseToken: r.supabaseToken });
+    const s = await api('/api/auth/login', { method: 'POST', body: { email, senha } });
+    definirAccessToken(s.accessToken);
+    setSessao({ user: s.user, supabaseToken: s.supabaseToken });
   }
 
   async function logout() {
-    limparUsuario();
+    await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    definirAccessToken(null);
     setSessao({ user: null, supabaseToken: null });
   }
 
