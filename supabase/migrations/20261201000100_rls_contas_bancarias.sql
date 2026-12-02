@@ -1,26 +1,9 @@
--- CORREÇÃO: Row Level Security. Cada usuário só enxerga/edita as próprias linhas.
-alter table public.contas_bancarias enable row level security;
+-- ⚠️ VULNERABILIDADE: Row Level Security NÃO foi habilitado nesta tabela.
+-- No Supabase, toda tabela no schema public já é exposta pela API REST com a anon key
+-- (que é pública, vai no front). Sem RLS, qualquer um lê/escreve TUDO.
+--
+-- "Depois a gente liga o RLS" — e esse depois nunca chega.
+-- (deixado desabilitado de propósito para a demo)
 
--- Visitante sem login (role anon) não tem nenhum acesso à tabela
-revoke all on public.contas_bancarias from anon;
-
-create policy "dono le a propria conta"
-  on public.contas_bancarias for select
-  to authenticated
-  using ((select auth.uid()) = user_id);
-
-create policy "dono cria a propria conta"
-  on public.contas_bancarias for insert
-  to authenticated
-  with check ((select auth.uid()) = user_id);
-
-create policy "dono altera a propria conta"
-  on public.contas_bancarias for update
-  to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
-
-create policy "dono remove a propria conta"
-  on public.contas_bancarias for delete
-  to authenticated
-  using ((select auth.uid()) = user_id);
+-- alter table public.contas_bancarias enable row level security;
+-- create policy ... (nenhuma policy criada)
