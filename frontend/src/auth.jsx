@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, getToken, setToken } from './api.js';
+import { api, aoAtualizarSessao, definirAccessToken, renovarSessao } from './api.js';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -9,29 +9,20 @@ export function AuthProvider({ children }) {
   const [carregando, setCarregando] = useState(true);
 
   useEffect(() => {
-    const token = getToken();
-    const sb = localStorage.getItem('vibe_sb');
-    if (token) {
-      // O token nunca expira, então basta existir no localStorage para "estar logado".
-      api('/api/auth/me')
-        .then(({ user }) => setSessao({ user, supabaseToken: sb }))
-        .catch(() => setToken(null))
-        .finally(() => setCarregando(false));
-    } else {
-      setCarregando(false);
-    }
+    aoAtualizarSessao((s) => setSessao({ user: s.user, supabaseToken: s.supabaseToken }));
+    // Ao abrir o app, tenta recuperar a sessão pelo cookie httpOnly de refresh
+    renovarSessao().finally(() => setCarregando(false));
   }, []);
 
   async function login(email, senha) {
     const s = await api('/api/auth/login', { method: 'POST', body: { email, senha } });
-    setToken(s.accessToken);
-    localStorage.setItem('vibe_sb', s.supabaseToken);
+    definirAccessToken(s.accessToken);
     setSessao({ user: s.user, supabaseToken: s.supabaseToken });
   }
 
   async function logout() {
-    setToken(null);
-    localStorage.removeItem('vibe_sb');
+    await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    definirAccessToken(null);
     setSessao({ user: null, supabaseToken: null });
   }
 
