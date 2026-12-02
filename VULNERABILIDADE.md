@@ -1,10 +1,9 @@
-# VULNERAVEL — 9-sql-injection-xss
+# CORRIGIDO — 9-sql-injection-xss
 
-Esta branch contem a vulnerabilidade de proposito.
+Esta branch aplica a correcao.
 
-Problema, exploracao (curl/Burp) e correcao: docs/9-sql-injection-xss.md
+Detalhes: docs/9-sql-injection-xss.md
 
-Comparar com a correcao:
+O que mudou da versao vulneravel:
 
-    git checkout 9-sql-injection-xss-correcao
     git diff 9-sql-injection-xss 9-sql-injection-xss-correcao
