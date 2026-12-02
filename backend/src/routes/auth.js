@@ -4,12 +4,21 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { db, conferirSenha } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
+import { rateLimit } from '../middleware/rateLimit.js';
 
 export const authRouter = Router();
 
+// Máximo de 3 tentativas de login por e-mail+IP a cada 15 minutos.
+const loginLimiter = rateLimit({
+  janelaMs: 15 * 60 * 1000,
+  max: 3,
+  chave: (req) => `${req.ip}:${String(req.body?.email || '').toLowerCase()}`,
+  mensagem: 'Muitas tentativas de login. Aguarde 15 minutos.',
+});
+
 const COOKIE = 'ff_refresh';
 const cookieOpts = {
-  httpOnly: true,
+  httpOnly: true, // JS (e XSS) não lê o refresh token
   sameSite: 'lax',
   secure: process.env.NODE_ENV === 'production',
   path: '/api/auth',
@@ -19,9 +28,10 @@ const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 function emitirTokens(res, user) {
   const accessToken = jwt.sign({ sub: String(user.id), role: user.role }, config.jwtSecret, {
-    expiresIn: config.accessTokenTtl,
+    expiresIn: config.accessTokenTtl, // access token curto
     algorithm: 'HS256',
   });
+  // Token para o Supabase (RLS usa auth.uid() = sub)
   const supabaseToken = jwt.sign(
     { sub: user.uuid, role: 'authenticated', aud: 'authenticated', email: user.email },
     config.supabaseJwtSecret,
@@ -35,18 +45,17 @@ function emitirTokens(res, user) {
   return { accessToken, supabaseToken, user: { id, uuid, nome, email, role, plano } };
 }
 
-// ⚠️ VULNERABILIDADE: /login SEM rate limit. Dá para testar milhares de senhas
-// (força bruta / credential stuffing) sem nenhum bloqueio.
-// Rode: npm run brute-force -- joao@cliente.dev   (vai até achar "dragon2024")
-authRouter.post('/login', (req, res) => {
+authRouter.post('/login', loginLimiter, (req, res) => {
   const { email, senha } = req.body || {};
   const user = db.prepare('SELECT * FROM users WHERE email = ?').get(String(email || '').toLowerCase());
   if (!user || !conferirSenha(String(senha || ''), user.senha_hash)) {
-    return res.status(401).json({ erro: 'E-mail ou senha inválidos' });
+    return res.status(401).json({ erro: 'E-mail ou senha inválidos', tentativasRestantes: loginLimiter.restantes(req) });
   }
+  loginLimiter.reset(req);
   res.json(emitirTokens(res, user));
 });
 
+// Header customizado obrigatório: força preflight CORS (bloqueia sites de terceiros).
 function exigeHeaderApp(req, res, next) {
   if (req.get('x-requested-with') !== 'VibeCRM') return res.status(400).json({ erro: 'Header obrigatório ausente' });
   next();
@@ -57,10 +66,14 @@ authRouter.post('/refresh', exigeHeaderApp, (req, res) => {
   if (!token) return res.status(401).json({ erro: 'Sem sessão' });
   const reg = db.prepare('SELECT * FROM refresh_tokens WHERE token_hash = ?').get(sha256(token));
   if (!reg || reg.revogado || reg.expira_em < Date.now()) {
-    if (reg && reg.revogado) db.prepare('UPDATE refresh_tokens SET revogado = 1 WHERE user_id = ?').run(reg.user_id);
+    if (reg && reg.revogado) {
+      // Reuso de token já rotacionado => possível roubo: revoga todas as sessões do usuário
+      db.prepare('UPDATE refresh_tokens SET revogado = 1 WHERE user_id = ?').run(reg.user_id);
+    }
     res.clearCookie(COOKIE, cookieOpts);
     return res.status(401).json({ erro: 'Sessão expirada' });
   }
+  // Rotação: o refresh token antigo é invalidado a cada uso
   db.prepare('UPDATE refresh_tokens SET revogado = 1 WHERE id = ?').run(reg.id);
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(reg.user_id);
   res.json(emitirTokens(res, user));
