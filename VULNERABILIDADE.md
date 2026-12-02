@@ -1,10 +1,9 @@
-# VULNERAVEL — 2-chave-api-front
+# CORRIGIDO — 2-chave-api-front
 
-Esta branch contem a vulnerabilidade de proposito.
+Esta branch aplica a correcao.
 
-Problema, exploracao (curl/Burp) e correcao: docs/2-chave-api-front.md
+Detalhes: docs/2-chave-api-front.md
 
-Comparar com a correcao:
+O que mudou da versao vulneravel:
 
-    git checkout 2-chave-api-front-correcao
     git diff 2-chave-api-front 2-chave-api-front-correcao
