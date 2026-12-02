@@ -1,13 +1,10 @@
-# ✅ `main` — versão segura (referência)
+# VULNERAVEL — 8-cors-aberto
 
-Esta é a branch de referência: o VibeCRM com **todas as 12 correções aplicadas**.
+Esta branch contem a vulnerabilidade de proposito.
 
-Use-a para comparar com qualquer branch vulnerável:
+Problema, exploracao (curl/Burp) e correcao: docs/8-cors-aberto.md
 
-```bash
-git diff <branch-vulneravel> main
-```
+Comparar com a correcao:
 
-Cada vulnerabilidade tem sua própria branch (problema) e uma `-correcao` (correção),
-listadas no [README](README.md). Em cada uma dessas branches, este arquivo
-`VULNERABILIDADE.md` explica **o problema, como explorar (curl/Burp) e a correção**.
+    git checkout 8-cors-aberto-correcao
+    git diff 8-cors-aberto 8-cors-aberto-correcao
