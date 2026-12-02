@@ -62,7 +62,7 @@ dentro de cada branch, e em [`docs/`](docs/).
 
 | # | Branch | Problema | Correção |
 |---|---|---|---|
-| 1 | `1-env-exposta` | `.env` com segredos commitado no git | `.env` no `.gitignore`; só `.env.example` com valores falsos; segredos via cofre/variáveis do provedor |
+| 1 | `1-env-exposta` | `.env` com segredos commitado no git **+** endpoint de download com path traversal (`/api/arquivos?file=../.env`) despeja o `.env` por HTTP | `.env` no `.gitignore` e segredos via cofre; download sanitizado (`path.basename` + caminho confinado em `uploads/`) |
 | 2 | `2-chave-api-front` | Chave do provedor de IA embutida no front (vai no bundle) | Front chama o backend; a chave fica só no servidor |
 | 3 | `3-admin-no-front` | Painel admin liberado por um `if` no front; back confia no cliente | Autorização no **backend** (`requireAdmin`), role vem do banco |
 | 4 | `4-login-sem-jwt` | Login só retorna "sucesso" e salva `logado=true` no localStorage | Sessão com JWT assinado, validado no backend |
