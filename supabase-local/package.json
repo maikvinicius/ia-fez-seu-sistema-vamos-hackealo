@@ -1,0 +1,11 @@
+{
+  "name": "vibecrm-supabase-local",
+  "private": true,
+  "type": "module",
+  "description": "Emulador mínimo do PostgREST/Supabase com Postgres real (PGlite) para demo offline de RLS",
+  "scripts": { "start": "node server.js" },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "jsonwebtoken": "^9.0.2"
+  }
+}

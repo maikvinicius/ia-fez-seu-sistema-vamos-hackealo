@@ -1,0 +1,9 @@
+# Opcional: permite rodar com o Supabase CLI de verdade (`npx supabase start`).
+# Na palestra usamos o emulador offline em ../supabase-local (sem Docker).
+project_id = "vibecrm-demo"
+
+[api]
+port = 54321
+
+[db]
+port = 54322

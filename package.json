@@ -1,0 +1,13 @@
+{
+  "name": "vibecrm-demo",
+  "private": true,
+  "description": "SaaS de demonstração (propositalmente vulnerável por branch) da palestra 'A IA fez seu sistema. Agora vamos hackeá-lo'",
+  "scripts": {
+    "setup": "npm install && npm install --prefix backend && npm install --prefix frontend && npm install --prefix supabase-local",
+    "dev": "concurrently -k -n api,web,supabase -c blue,magenta,green \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\" \"npm start --prefix supabase-local\"",
+    "attacker": "node attacker/server.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
