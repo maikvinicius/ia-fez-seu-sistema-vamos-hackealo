@@ -51,8 +51,11 @@ export default function FaturaDetalhe() {
         {comentarios.map((c) => (
           <div className="comment" key={c.id}>
             <div className="comment-head"><strong>{c.autor}</strong> <small>{c.criado_em}</small></div>
-            {/* React escapa o texto: HTML/JS digitado vira texto inofensivo */}
-            <p>{c.texto}</p>
+            {/* ⚠️ VULNERABILIDADE (Stored XSS): o comentário é injetado como HTML.
+                Poste um comentário com:
+                  <img src=x onerror="alert(document.cookie)">
+                e todo mundo que abrir a fatura executa o script. */}
+            <p dangerouslySetInnerHTML={{ __html: c.texto }} />
           </div>
         ))}
         <form onSubmit={comentar} className="row">
