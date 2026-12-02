@@ -4,5 +4,5 @@ import react from '@vitejs/plugin-react';
 // Só variáveis com prefixo VITE_ vão para o bundle (e TUDO que vai pro bundle é público).
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, strictPort: true },
+  server: { host: true, port: 5173, strictPort: true },
 });
