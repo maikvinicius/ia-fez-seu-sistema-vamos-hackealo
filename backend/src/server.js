@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import path from 'node:path';
+import fs from 'node:fs';
 import { config } from './config.js';
 import { authRouter } from './routes/auth.js';
 import { faturasRouter } from './routes/faturas.js';
@@ -25,6 +27,22 @@ app.use(
 );
 app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser());
+
+
+// ⚠️ VULNERABILIDADE: endpoint de "baixar arquivo" criado pela IA pra
+// servir relatórios/faturas, mas junta o nome do arquivo no caminho SEM sanitizar.
+// Aceita ../ e lê qualquer arquivo do servidor. No navegador:
+//   legítimo:  http://localhost:3001/api/arquivos?file=leia-me.txt
+//   ataque:   http://localhost:3001/api/arquivos?file=../.env
+app.get('/api/arquivos', (req, res) => {
+  const base = path.join(import.meta.dirname, '..', 'uploads');
+  const alvo = path.join(base, String(req.query.file || ''));
+  try {
+    res.type('text/plain').send(fs.readFileSync(alvo, 'utf8'));
+  } catch {
+    res.status(404).json({ erro: 'Arquivo não encontrado' });
+  }
+});
 
 app.get('/api/health', (req, res) => res.json({ ok: true, hora: new Date().toISOString() }));
 app.use('/api/auth', authRouter);

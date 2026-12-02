@@ -1,0 +1,2 @@
+Relatorio de exemplo do VibeCRM.
+Arquivo legitimo servido pelo endpoint de download.
