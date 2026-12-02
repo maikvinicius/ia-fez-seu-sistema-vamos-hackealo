@@ -1,10 +1,9 @@
-# VULNERAVEL — 12-supabase-rls
+# CORRIGIDO — 12-supabase-rls
 
-Esta branch contem a vulnerabilidade de proposito.
+Esta branch aplica a correcao.
 
-Problema, exploracao (curl/Burp) e correcao: docs/12-supabase-rls.md
+Detalhes: docs/12-supabase-rls.md
 
-Comparar com a correcao:
+O que mudou da versao vulneravel:
 
-    git checkout 12-supabase-rls-correcao
     git diff 12-supabase-rls 12-supabase-rls-correcao
