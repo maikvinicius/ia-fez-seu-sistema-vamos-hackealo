@@ -5,6 +5,7 @@ import { cobrarCartao } from '../services/gatewayPagamento.js';
 
 export const assinaturaRouter = Router();
 
+// Tabela de preços é do SERVIDOR. O cliente só escolhe o plano.
 export const PLANOS = {
   free: { nome: 'Free', preco: 0, recursos: ['5 faturas/mês', '1 usuário'] },
   pro: { nome: 'Pro', preco: 99.9, recursos: ['Faturas ilimitadas', 'Relatórios', 'Assistente de IA'] },
@@ -13,15 +14,18 @@ export const PLANOS = {
 
 assinaturaRouter.get('/planos', (req, res) => res.json(PLANOS));
 
-// ⚠️ VULNERABILIDADE: o VALOR vem do cliente. O servidor cobra o que mandarem e
-// libera o plano assim que o gateway "aprova". No Burp Suite, troque "valor" para
-// 0.01 e assine o Enterprise por 1 centavo.
 assinaturaRouter.post('/checkout', requireAuth, async (req, res) => {
-  const { plano, valor, cartao } = req.body || {};
-  if (!PLANOS[plano] || plano === 'free') return res.status(400).json({ erro: 'Plano inválido' });
-  const cobranca = await cobrarCartao({ cartao, valor: Number(valor) });
-  db.prepare('INSERT INTO pagamentos (user_id, plano, valor, status) VALUES (?, ?, ?, ?)').run(req.user.id, plano, Number(valor), cobranca.status);
-  if (cobranca.status !== 'aprovado') return res.status(402).json({ erro: 'Pagamento não aprovado' });
+  const { plano, cartao } = req.body || {};
+  const p = PLANOS[plano];
+  if (!p || plano === 'free') return res.status(400).json({ erro: 'Plano inválido' });
+  // Qualquer "valor" enviado pelo cliente é ignorado.
+  const valor = p.preco;
+  const cobranca = await cobrarCartao({ cartao, valor });
+  db.prepare('INSERT INTO pagamentos (user_id, plano, valor, status) VALUES (?, ?, ?, ?)').run(req.user.id, plano, valor, cobranca.status);
+  // Só libera o plano se o gateway confirmou o valor CHEIO do plano.
+  if (cobranca.status !== 'aprovado' || cobranca.valorCobrado !== p.preco) {
+    return res.status(402).json({ erro: 'Pagamento não aprovado' });
+  }
   db.prepare('UPDATE users SET plano = ? WHERE id = ?').run(plano, req.user.id);
   res.json({ ok: true, plano, valorCobrado: cobranca.valorCobrado });
 });

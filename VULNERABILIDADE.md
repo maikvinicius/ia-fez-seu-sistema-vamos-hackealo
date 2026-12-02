@@ -1,10 +1,9 @@
-# VULNERAVEL — 10-pagamento-no-cliente
+# CORRIGIDO — 10-pagamento-no-cliente
 
-Esta branch contem a vulnerabilidade de proposito.
+Esta branch aplica a correcao.
 
-Problema, exploracao (curl/Burp) e correcao: docs/10-pagamento-no-cliente.md
+Detalhes: docs/10-pagamento-no-cliente.md
 
-Comparar com a correcao:
+O que mudou da versao vulneravel:
 
-    git checkout 10-pagamento-no-cliente-correcao
     git diff 10-pagamento-no-cliente 10-pagamento-no-cliente-correcao
