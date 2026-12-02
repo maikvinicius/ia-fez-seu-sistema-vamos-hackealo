@@ -1,10 +1,9 @@
-# VULNERAVEL — 8-cors-aberto
+# CORRIGIDO — 8-cors-aberto
 
-Esta branch contem a vulnerabilidade de proposito.
+Esta branch aplica a correcao.
 
-Problema, exploracao (curl/Burp) e correcao: docs/8-cors-aberto.md
+Detalhes: docs/8-cors-aberto.md
 
-Comparar com a correcao:
+O que mudou da versao vulneravel:
 
-    git checkout 8-cors-aberto-correcao
     git diff 8-cors-aberto 8-cors-aberto-correcao

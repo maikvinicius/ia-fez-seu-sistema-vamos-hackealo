@@ -13,10 +13,16 @@ import { fakeAiRouter } from './routes/fakeAi.js';
 
 const app = express();
 
-// ⚠️ VULNERABILIDADE: CORS reflete QUALQUER origem e ainda libera credenciais.
-// origin:true faz o backend ecoar o Origin de quem chamou. Com credentials:true,
-// um site de terceiro (http://localhost:6666) lê a API usando o cookie da vítima.
-app.use(cors({ origin: true, credentials: true }));
+// CORS com lista de origens permitidas (allowlist). Nada de "origin: true" com credenciais.
+app.use(
+  cors({
+    origin(origin, cb) {
+      if (!origin || config.corsOrigins.includes(origin)) return cb(null, true);
+      return cb(null, false);
+    },
+    credentials: true,
+  }),
+);
 app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser());
 
@@ -32,6 +38,7 @@ app.use('/fake-ai', fakeAiRouter);
 
 app.use((err, req, res, next) => {
   console.error(err);
+  // Nunca devolve stack trace / detalhes internos para o cliente
   res.status(500).json({ erro: 'Erro interno' });
 });
 
