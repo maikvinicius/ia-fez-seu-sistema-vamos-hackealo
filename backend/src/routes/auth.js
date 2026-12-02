@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { db, conferirSenha } from '../db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, revogarAcesso } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 
 export const authRouter = Router();
@@ -27,7 +27,7 @@ const cookieOpts = {
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 function emitirTokens(res, user) {
-  const accessToken = jwt.sign({ sub: String(user.id), role: user.role }, config.jwtSecret, {
+  const accessToken = jwt.sign({ sub: String(user.id), role: user.role, jti: crypto.randomUUID() }, config.jwtSecret, {
     expiresIn: config.accessTokenTtl, // access token curto
     algorithm: 'HS256',
   });
@@ -83,6 +83,12 @@ authRouter.post('/logout', exigeHeaderApp, (req, res) => {
   const token = req.cookies?.[COOKIE];
   if (token) db.prepare('UPDATE refresh_tokens SET revogado = 1 WHERE token_hash = ?').run(sha256(token));
   res.clearCookie(COOKIE, cookieOpts);
+  // Mata também o access token atual: depois do logout, o JWT antigo não autentica mais.
+  const bearer = (req.get('authorization') || '').replace(/^Bearer /, '');
+  if (bearer) {
+    try { revogarAcesso(jwt.verify(bearer, config.jwtSecret, { algorithms: ['HS256'] }).jti); }
+    catch { /* token já inválido/expirado: nada a revogar */ }
+  }
   res.json({ ok: true });
 });
 
