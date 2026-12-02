@@ -3,7 +3,12 @@ import { useAuth } from '../auth.jsx';
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const isAdmin = user.role === 'admin'; // só esconde o menu (UX). Quem protege é o backend.
+  // ⚠️ VULNERABILIDADE: a decisão de mostrar o painel admin é SÓ no cliente.
+  // Além do role, um flag no localStorage libera o menu. Abra o console e rode:
+  //   localStorage.setItem('vibe_is_admin', '1')
+  // Recarregue: o menu "Painel admin" aparece e o backend entrega os dados
+  // (porque o back também não valida admin nesta branch).
+  const isAdmin = user.role === 'admin' || localStorage.getItem('vibe_is_admin') === '1';
   return (
     <div className="shell">
       <aside className="sidebar">
