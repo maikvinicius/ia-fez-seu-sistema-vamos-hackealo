@@ -2,3 +2,7 @@ node_modules/
 dist/
 .DS_Store
 *.log
+# Segredos reais nunca vão pro git
+.env
+.env.local
+*.local

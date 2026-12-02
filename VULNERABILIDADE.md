@@ -1,10 +1,9 @@
-# VULNERAVEL — 1-env-exposta
+# CORRIGIDO — 1-env-exposta
 
-Esta branch contem a vulnerabilidade de proposito.
+Esta branch aplica a correcao.
 
-Problema, exploracao (curl/Burp) e correcao: docs/1-env-exposta.md
+Detalhes: docs/1-env-exposta.md
 
-Comparar com a correcao:
+O que mudou da versao vulneravel:
 
-    git checkout 1-env-exposta-correcao
     git diff 1-env-exposta 1-env-exposta-correcao
