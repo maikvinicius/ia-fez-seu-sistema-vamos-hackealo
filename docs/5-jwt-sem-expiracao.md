@@ -24,3 +24,6 @@ de um backup/log, autentica o atacante indefinidamente.
 - **Refresh token** em cookie **httpOnly** (fora do alcance do JS/XSS), com **rotação**:
   cada uso invalida o anterior; reuso detectado revoga a sessão.
 - Access token fica **em memória** no front, não no localStorage.
+- **Logout mata o token**: além de revogar o refresh e limpar o cookie, o `jti` do
+  access token entra numa lista de revogados; o `requireAuth` recusa (401) qualquer
+  reuso daquele JWT depois do "Sair", mesmo dentro da validade.
