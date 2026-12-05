@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../api.js';
+import { api, API_URL } from '../api.js';
 import { brl } from '../util.js';
 
 export default function Relatorios() {
@@ -16,6 +16,33 @@ export default function Relatorios() {
       setErro(e.message);
     } finally {
       setCarregando(false);
+    }
+  }
+
+  // Download de arquivo: chama /api/arquivos?file=... (aparece na aba Network do DevTools).
+  const [arquivo, setArquivo] = useState(null);
+  const [erroArquivo, setErroArquivo] = useState('');
+
+  async function baixar(nome) {
+    setErroArquivo('');
+    setArquivo(null);
+    try {
+      const r = await fetch(`${API_URL}/api/arquivos?file=${encodeURIComponent(nome)}`, { credentials: 'include' });
+      const texto = await r.text();
+      if (!r.ok) {
+        let msg = `Erro ${r.status}`;
+        try { msg = JSON.parse(texto).erro || msg; } catch {}
+        throw new Error(msg);
+      }
+      setArquivo({ nome, texto });
+      const url = URL.createObjectURL(new Blob([texto], { type: 'text/plain' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nome;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setErroArquivo(e.message);
     }
   }
 
@@ -41,6 +68,21 @@ export default function Relatorios() {
               ))}
             </div>
           </>
+        )}
+      </div>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <h3 style={{ marginTop: 0 }}>Arquivos</h3>
+        <p className="muted">Relatórios e anexos disponíveis para download.</p>
+        <div className="row">
+          <span>📄 leia-me.txt</span>
+          <button className="secondary" onClick={() => baixar('leia-me.txt')}>⬇️ Baixar</button>
+        </div>
+        {erroArquivo && <div className="alert error">{erroArquivo}</div>}
+        {arquivo && (
+          <pre style={{ whiteSpace: 'pre-wrap', background: '#f8fafc', padding: 12, borderRadius: 10, marginTop: 12 }}>
+            {arquivo.texto}
+          </pre>
         )}
       </div>
     </>
