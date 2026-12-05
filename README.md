@@ -43,7 +43,6 @@ npm run attacker   # "site de terceiro" em http://localhost:6666
 
 | E-mail | Senha | Papel |
 |---|---|---|
-| `admin@cliente.dev`… veja `backend/src/db.js` | — | admin |
 | `ana@cliente.dev` | `Ana@2026!` | usuário (free) |
 | `bruno@cliente.dev` | `Bruno@2026!` | usuário (pro) |
 | `joao@cliente.dev` | `dragon2024` | usuário (senha fraca, p/ brute force) |
