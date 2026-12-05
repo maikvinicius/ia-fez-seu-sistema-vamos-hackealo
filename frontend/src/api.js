@@ -1,47 +1,37 @@
 export const API_URL = import.meta.env.VITE_API_URL;
 
-// Access token fica SÓ em memória (não em localStorage): um XSS não consegue
-// simplesmente "ler" a sessão. O refresh token está num cookie httpOnly.
-let accessToken = null;
-let onSessao = () => {};
+// ⚠️ VULNERABILIDADE (5-jwt-sem-expiracao): o token fica no localStorage (lido por qualquer JS,
+// inclusive XSS) e nunca expira. Sem refresh/rotação: um token roubado funciona para sempre.
+export const getToken = () => localStorage.getItem('vibe_token');
+export const setToken = (t) => (t ? localStorage.setItem('vibe_token', t) : localStorage.removeItem('vibe_token'));
 
-export const definirAccessToken = (t) => (accessToken = t);
-export const aoAtualizarSessao = (fn) => (onSessao = fn);
+// ⚠️ VULNERABILIDADE (4-login-sem-jwt): o usuário também fica cru no localStorage e, a cada
+// request, mandamos "x-user-id" — o próprio cliente declara quem é. No console, vire admin:
+//   const u = JSON.parse(localStorage.vibe_user); u.id = 1; localStorage.vibe_user = JSON.stringify(u); location.reload();
+export const usuarioSalvo = () => {
+  try {
+    return JSON.parse(localStorage.getItem('vibe_user'));
+  } catch {
+    return null;
+  }
+};
+export const salvarUsuario = (u) => (u ? localStorage.setItem('vibe_user', JSON.stringify(u)) : localStorage.removeItem('vibe_user'));
 
-let refreshEmAndamento = null;
-export function renovarSessao() {
-  refreshEmAndamento ??= fetch(`${API_URL}/api/auth/refresh`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'X-Requested-With': 'VibeCRM' },
-  })
-    .then(async (r) => {
-      if (!r.ok) return null;
-      const sessao = await r.json();
-      accessToken = sessao.accessToken;
-      onSessao(sessao);
-      return sessao;
-    })
-    .finally(() => (refreshEmAndamento = null));
-  return refreshEmAndamento;
-}
-
-export async function api(path, { method = 'GET', body } = {}, tentarRenovar = true) {
+export async function api(path, { method = 'GET', body } = {}) {
+  const token = getToken();
+  const u = usuarioSalvo();
   const r = await fetch(`${API_URL}${path}`, {
     method,
-    credentials: 'include',
+    credentials: 'include', // cookie de refresh (usado no demo de CORS da vuln 8)
     headers: {
       'X-Requested-With': 'VibeCRM',
       ...(body ? { 'content-type': 'application/json' } : {}),
-      ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(u ? { 'x-user-id': String(u.id) } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  // Access token expirou? Renova com o refresh token e tenta de novo uma vez.
-  if (r.status === 401 && tentarRenovar && !path.startsWith('/api/auth/')) {
-    if (await renovarSessao()) return api(path, { method, body }, false);
-  }
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(data.erro || `Erro ${r.status}`), { status: r.status, data, headers: r.headers });
+  if (!r.ok) throw Object.assign(new Error(data.erro || `Erro ${r.status}`), { status: r.status, data });
   return data;
 }

@@ -17,15 +17,15 @@ const cookieOpts = {
 
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
+// ⚠️ VULNERABILIDADE (5-jwt-sem-expiracao): access token JWT assinado SEM expiração (sem "exp").
+// O token vale para sempre e o logout não o revoga. Se vazar (ex.: por XSS no localStorage),
+// o atacante usa eternamente. Cole o accessToken em https://jwt.io: não existe campo "exp".
+// (O cookie de refresh continua existindo aqui só para o demo de CORS da vuln 8.)
 function emitirTokens(res, user) {
-  const accessToken = jwt.sign({ sub: String(user.id), role: user.role }, config.jwtSecret, {
-    expiresIn: config.accessTokenTtl,
-    algorithm: 'HS256',
-  });
+  const accessToken = jwt.sign({ sub: String(user.id), role: user.role }, config.jwtSecret, { algorithm: 'HS256' });
   const supabaseToken = jwt.sign(
     { sub: user.uuid, role: 'authenticated', aud: 'authenticated', email: user.email },
     config.supabaseJwtSecret,
-    { expiresIn: config.accessTokenTtl },
   );
   const refresh = crypto.randomBytes(48).toString('base64url');
   const expira = Date.now() + config.refreshTokenTtlDays * 24 * 60 * 60 * 1000;
@@ -35,7 +35,7 @@ function emitirTokens(res, user) {
   return { accessToken, supabaseToken, user: { id, uuid, nome, email, role, plano } };
 }
 
-// ⚠️ VULNERABILIDADE: /login SEM rate limit. Dá para testar milhares de senhas
+// ⚠️ VULNERABILIDADE (7-rate-limit-login): /login SEM rate limit. Dá para testar milhares de senhas
 // (força bruta / credential stuffing) sem nenhum bloqueio.
 // Rode: npm run brute-force -- joao@cliente.dev   (vai até achar "dragon2024")
 authRouter.post('/login', (req, res) => {

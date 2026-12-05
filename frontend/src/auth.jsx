@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, aoAtualizarSessao, definirAccessToken, renovarSessao } from './api.js';
+import { api, getToken, setToken, salvarUsuario } from './api.js';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -9,20 +9,33 @@ export function AuthProvider({ children }) {
   const [carregando, setCarregando] = useState(true);
 
   useEffect(() => {
-    aoAtualizarSessao((s) => setSessao({ user: s.user, supabaseToken: s.supabaseToken }));
-    // Ao abrir o app, tenta recuperar a sessão pelo cookie httpOnly de refresh
-    renovarSessao().finally(() => setCarregando(false));
+    const token = getToken();
+    const sb = localStorage.getItem('vibe_sb');
+    if (token) {
+      // O token nunca expira, então basta existir no localStorage para "estar logado".
+      api('/api/auth/me')
+        .then(({ user }) => setSessao({ user, supabaseToken: sb }))
+        .catch(() => { setToken(null); salvarUsuario(null); })
+        .finally(() => setCarregando(false));
+    } else {
+      setCarregando(false);
+    }
   }, []);
 
   async function login(email, senha) {
     const s = await api('/api/auth/login', { method: 'POST', body: { email, senha } });
-    definirAccessToken(s.accessToken);
+    setToken(s.accessToken);
+    salvarUsuario(s.user);
+    localStorage.setItem('vibe_sb', s.supabaseToken);
     setSessao({ user: s.user, supabaseToken: s.supabaseToken });
   }
 
   async function logout() {
+    // Só apaga do navegador: o JWT antigo continua valendo para sempre no servidor.
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
-    definirAccessToken(null);
+    setToken(null);
+    salvarUsuario(null);
+    localStorage.removeItem('vibe_sb');
     setSessao({ user: null, supabaseToken: null });
   }
 
