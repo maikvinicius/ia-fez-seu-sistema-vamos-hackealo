@@ -3,10 +3,11 @@
 **Branches:** `3-admin-no-front` · `3-admin-no-front-correcao`
 
 ## Problema
-A tela de admin é escondida no front por um `if (user.role === 'admin')`. Mas o
+A tela de admin é escondida no front por um `if (user.role === 'admin')`, e esse `role`
+vem do **JSON da resposta** de login (`/api/auth/login`) ou de `/api/auth/me`. Mas o
 **backend não valida** se quem chama `/api/admin/*` é admin — só exige estar logado.
-Resultado: qualquer usuário comum acessa os dados de todos. Como o front decide tudo no
-cliente, dá até para forçar o menu via `localStorage`.
+Resultado: quem muda o `role` na resposta (ex.: com o Burp) liga o menu, e o back entrega
+os dados de todos.
 
 ## Como explorar
 ```bash
@@ -20,12 +21,18 @@ TOKEN=$(curl -s localhost:3001/api/auth/login -H 'content-type: application/json
   -d '{"email":"ana@cliente.dev","senha":"Ana@2026!"}' | npx --yes node -e 'process.stdin.on("data",d=>console.log(JSON.parse(d).accessToken))')
 curl -s localhost:3001/api/admin/metricas -H "authorization: Bearer $TOKEN"   # 200 com tudo!
 ```
-**2) Pelo front** — no console do navegador:
-```js
-localStorage.setItem('vibe_is_admin', '1'); location.reload();   // o menu "Painel admin" aparece
+**2) Pelo front (Burp Match & Replace)** — o front confia no `user.role` que chega
+no corpo JSON. No Burp, em **Proxy > Match and Replace** (ou interceptando a resposta),
+troque na resposta de `/api/auth/login` (e `/api/auth/me`):
 ```
-No **Burp Suite**: intercepte a resposta de `/api/auth/login` e troque `"role":"user"` por
-`"role":"admin"` — o front renderiza o painel e o back entrega os dados.
+"role":"user"   →   "role":"admin"
+```
+O front passa a renderizar o menu **"Painel admin"** e abre a tela. Como o backend não
+valida admin nesta branch, as chamadas `/api/admin/*` respondem 200 com os dados.
+
+> Não adianta mexer **dentro** do access token (JWT): ele é base64 + assinado (HS256),
+> então alterar o payload invalida a assinatura. O vetor aqui é o **JSON** `user`, que o
+> front usa direto, não o conteúdo do token.
 
 ## Correção (`3-admin-no-front-correcao`)
 - Autorização no **backend**: `router.use(requireAuth, requireAdmin)`.

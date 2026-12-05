@@ -3,7 +3,12 @@ import { useAuth } from '../auth.jsx';
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const isAdmin = user.role === 'admin'; // só esconde o menu (UX). Quem protege é o backend.
+  // ⚠️ VULNERABILIDADE: quem é admin é decidido SÓ no cliente, a partir do
+  // user.role que veio no JSON da resposta (/api/auth/login ou /api/auth/me).
+  // No Burp Suite, um Match & Replace trocando "role":"user" por "role":"admin"
+  // na resposta faz o front renderizar o "Painel admin" — e o backend entrega os
+  // dados, porque nesta branch /api/admin/* não valida se é admin (só exige login).
+  const isAdmin = user.role === 'admin';
   return (
     <div className="shell">
       <aside className="sidebar">
