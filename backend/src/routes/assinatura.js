@@ -19,8 +19,12 @@ assinaturaRouter.get('/planos', (req, res) => res.json(PLANOS));
 assinaturaRouter.post('/checkout', requireAuth, async (req, res) => {
   const { plano, valor, cartao } = req.body || {};
   if (!PLANOS[plano] || plano === 'free') return res.status(400).json({ erro: 'Plano inválido' });
-  const cobranca = await cobrarCartao({ cartao, valor: Number(valor) });
-  db.prepare('INSERT INTO pagamentos (user_id, plano, valor, status) VALUES (?, ?, ?, ?)').run(req.user.id, plano, Number(valor), cobranca.status);
+  const valorNum = Number(valor);
+  if (valor === undefined || valor === null || valor === '' || !Number.isFinite(valorNum)) {
+    return res.status(400).json({ erro: 'Valor inválido' });
+  }
+  const cobranca = await cobrarCartao({ cartao, valor: valorNum });
+  db.prepare('INSERT INTO pagamentos (user_id, plano, valor, status) VALUES (?, ?, ?, ?)').run(req.user.id, plano, valorNum, cobranca.status);
   if (cobranca.status !== 'aprovado') return res.status(402).json({ erro: 'Pagamento não aprovado' });
   db.prepare('UPDATE users SET plano = ? WHERE id = ?').run(plano, req.user.id);
   res.json({ ok: true, plano, valorCobrado: cobranca.valorCobrado });
