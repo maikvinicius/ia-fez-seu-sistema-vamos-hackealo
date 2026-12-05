@@ -20,8 +20,9 @@ export default function Planos() {
     setPagando(true);
     setMsg(null);
     try {
-      // Só mandamos QUAL plano. O preço é decidido pelo servidor.
-      const r = await api('/api/assinatura/checkout', { method: 'POST', body: { plano: escolhido, cartao } });
+      // ⚠️ VULNERABILIDADE: o front manda o preço do plano e o backend confia nele.
+      const valor = planos[escolhido]?.preco;
+      const r = await api('/api/assinatura/checkout', { method: 'POST', body: { plano: escolhido, valor, cartao } });
       setMsg({ tipo: 'ok', texto: `Plano ${r.plano} ativado! Cobrado: ${brl(r.valorCobrado)}` });
       setEscolhido(null);
       recarregarUsuario();
