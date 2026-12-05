@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import path from 'node:path';
+import fs from 'node:fs';
 import { config } from './config.js';
 import { authRouter } from './routes/auth.js';
 import { faturasRouter } from './routes/faturas.js';
@@ -19,6 +21,20 @@ const app = express();
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser());
+
+// Download de arquivo SEGURO: ignora diretórios no input (path.basename) e
+// confirma que o alvo resolvido continua dentro de uploads/. ../ não escapa.
+app.get('/api/arquivos', (req, res) => {
+  const base = path.resolve(import.meta.dirname, '..', 'uploads');
+  const nome = path.basename(String(req.query.file || ''));
+  const alvo = path.resolve(base, nome);
+  if (!alvo.startsWith(base + path.sep)) return res.status(400).json({ erro: 'Caminho inválido' });
+  try {
+    res.type('text/plain').send(fs.readFileSync(alvo, 'utf8'));
+  } catch {
+    res.status(404).json({ erro: 'Arquivo não encontrado' });
+  }
+});
 
 app.get('/api/health', (req, res) => res.json({ ok: true, hora: new Date().toISOString() }));
 app.use('/api/auth', authRouter);
