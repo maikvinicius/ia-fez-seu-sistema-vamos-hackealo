@@ -11,20 +11,15 @@ const SELECT_FATURA = `
   LEFT JOIN clientes c ON c.id = f.cliente_id
   JOIN users u ON u.id = f.user_id`;
 
-// Busca a fatura garantindo que pertence ao usuário (ou que ele é admin).
-function buscarFaturaAutorizada(req) {
-  const f = db.prepare(`${SELECT_FATURA} WHERE f.id = ?`).get(Number(req.params.id));
-  if (!f) return null;
-  if (f.user_id !== req.user.id && req.user.role !== 'admin') return null; // 404 para não revelar que existe
-  return f;
-}
-
 faturasRouter.get('/', (req, res) => {
   res.json(db.prepare(`${SELECT_FATURA} WHERE f.user_id = ? ORDER BY f.id`).all(req.user.id));
 });
 
+// ⚠️ VULNERABILIDADE (IDOR): busca a fatura SÓ pelo id da URL, sem checar o dono.
+// Troque o id em GET /api/faturas/3 e você lê a fatura de outro usuário.
+// A "proteção" existe só no front (esconde o link); o backend entrega qualquer id.
 faturasRouter.get('/:id', (req, res) => {
-  const f = buscarFaturaAutorizada(req);
+  const f = db.prepare(`${SELECT_FATURA} WHERE f.id = ?`).get(Number(req.params.id));
   if (!f) return res.status(404).json({ erro: 'Fatura não encontrada' });
   res.json(f);
 });
@@ -43,8 +38,8 @@ faturasRouter.post('/', (req, res) => {
   res.status(201).json(db.prepare(`${SELECT_FATURA} WHERE f.id = ?`).get(r.lastInsertRowid));
 });
 
+// Comentários: também sem checar o dono da fatura.
 faturasRouter.get('/:id/comentarios', (req, res) => {
-  if (!buscarFaturaAutorizada(req)) return res.status(404).json({ erro: 'Fatura não encontrada' });
   res.json(
     db
       .prepare('SELECT c.id, c.texto, c.criado_em, u.nome AS autor FROM comentarios c JOIN users u ON u.id = c.user_id WHERE fatura_id = ? ORDER BY c.id')
@@ -53,10 +48,8 @@ faturasRouter.get('/:id/comentarios', (req, res) => {
 });
 
 faturasRouter.post('/:id/comentarios', (req, res) => {
-  if (!buscarFaturaAutorizada(req)) return res.status(404).json({ erro: 'Fatura não encontrada' });
   const texto = String(req.body?.texto || '').trim().slice(0, 1000);
   if (!texto) return res.status(400).json({ erro: 'Comentário vazio' });
-  // Guardamos o texto puro; quem exibe (front) é responsável por escapar.
   db.prepare('INSERT INTO comentarios (fatura_id, user_id, texto) VALUES (?, ?, ?)').run(Number(req.params.id), req.user.id, texto);
   res.status(201).json({ ok: true });
 });
